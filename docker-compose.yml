@@ -1,0 +1,62 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: voice_ai_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-voice_ai_ops}
+      POSTGRES_USER: ${POSTGRES_USER:-ops_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ops_secure_pass_2026}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ops_admin -d voice_ai_ops"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  webhook_api:
+    build: .
+    container_name: voice_ai_webhook_api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["uvicorn", "api.webhook_server:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-voice_ai_ops}
+      POSTGRES_USER: ${POSTGRES_USER:-ops_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ops_secure_pass_2026}
+    ports:
+      - "8001:8000"
+    volumes:
+      - .:/app
+
+  app:
+    build: .
+    container_name: voice_ai_streamlit
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      webhook_api:
+        condition: service_started
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-voice_ai_ops}
+      POSTGRES_USER: ${POSTGRES_USER:-ops_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ops_secure_pass_2026}
+      WEBHOOK_API_URL: http://webhook_api:8000
+    ports:
+      - "8501:8501"
+    volumes:
+      - .:/app
+
+volumes:
+  postgres_data:
