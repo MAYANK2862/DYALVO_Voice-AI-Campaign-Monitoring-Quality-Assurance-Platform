@@ -3,7 +3,6 @@
 
 An industry-oriented internal operations platform inspired by outcome-driven Voice AI calling operations (such as SquadStack.ai). Built using **Python, PostgreSQL, SQL, Streamlit, Pandas, and Plotly** with 100% synthetic enterprise & call data.
 
-> **Disclaimer:** This is an independently developed demonstration project using completely synthetic data. It does not access or represent any real company's internal systems or customer phone records.
 
 ---
 
